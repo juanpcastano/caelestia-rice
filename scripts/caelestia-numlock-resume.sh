@@ -23,6 +23,25 @@ resync_numlock() {
     log "NumLock resync failed: ydotool did not respond"
 }
 
+# The same desync also shows up when the display wakes from DPMS idle without
+# a suspend/resume, so watch monitor power state and resync on each wake.
+watch_dpms() {
+    local previous="" current
+    while sleep 2; do
+        current=$(hyprctl monitors -j 2>/dev/null |
+            python3 -c 'import json,sys; print(sum(1 for m in json.load(sys.stdin) if m.get("dpmsStatus")))' 2>/dev/null)
+        [[ -z "$current" ]] && continue
+        if [[ -n "$previous" && "$current" -gt "$previous" ]]; then
+            log "display woke from DPMS"
+            resync_numlock
+        fi
+        previous=$current
+    done
+}
+
+watch_dpms &
+trap 'kill $! 2>/dev/null' EXIT
+
 # gdbus monitor exits when the system bus connection drops. Reconnect instead
 # of letting the service stop silently with exit code 0.
 while true; do
