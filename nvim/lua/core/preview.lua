@@ -10,7 +10,9 @@ vim.api.nvim_create_autocmd({ 'BufRead', 'BufNewFile' }, {
   end,
 })
 
-vim.api.nvim_create_autocmd('BufModifiedSet', {
+-- Neovim 0.13 removed BufModifiedSet; OptionSet is the supported replacement.
+vim.api.nvim_create_autocmd('OptionSet', {
+  pattern = 'modified',
   group = vim.api.nvim_create_augroup('preview_pin', { clear = true }),
   callback = function(a)
     if vim.bo[a.buf].modified then
